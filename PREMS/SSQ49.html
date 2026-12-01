@@ -11,7 +11,8 @@
         <link rel="stylesheet" href="/style.css">
         <script src="../UTILS/scoreSSQ.js"></script>
         <script src="../UTILS/exporterCSV.js"></script>
-        <script src="../UTILS/exporterPDF.js"></script>
+     <script src="../UTILS/exporterPDF.js"></script>
+    <script src="../UTILS/copier.js"></script>
         <style>
           /* style is within the style.css sheet */
         </style>
@@ -120,11 +121,11 @@
           </tr>
 
           <tr>
-            <td>
+            <td class="Question_SSQ">
               2.  Vous discutez avec quelqu’un dans un salon calme et dont le sol est recouvert de
               moquette. Pouvez-vous suivre ce que dit cette personne ?
             </td>
-            <td>
+            <td class="Question_SSQ">
               <div class="SSQ_answer">
                 <span>Pas du tout</span>
                 <span>Parfaitement</span>
@@ -2007,6 +2008,7 @@
         <input type="text" id="ID" name="nameID"><br>
         <button type="button" id="savePdfButton" onclick="exporterPDF({ ...collectSSQ49(), perRow: 7 })">Exporter en PDF</button>
         <button type="button" id="saveXLSbutton" onclick="exporterCSV(collectSSQ49())">Exporter en CSV</button>
+        <button type="button" id="copyButton" data-copier onclick="copierResultats(collectSSQ49(), this)" title="Copier les résultats (collage direct dans Excel / Sheets)"></button>
       </div>
   
     <script>
@@ -2027,7 +2029,8 @@
 
       const exportButtons = () => [
         document.getElementById('savePdfButton'),
-        document.getElementById('saveXLSbutton')
+        document.getElementById('saveXLSbutton'),
+        document.getElementById('copyButton')
       ];
       const showExports = show =>
         exportButtons().forEach(b => b.style.display = show ? 'inline-block' : 'none');

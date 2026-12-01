@@ -10,7 +10,8 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <link rel="stylesheet" href="/style.css">
     <script src="../UTILS/exporterCSV.js"></script>
-    <script src="../UTILS/exporterPDF.js"></script>
+ <script src="../UTILS/exporterPDF.js"></script>
+    <script src="../UTILS/copier.js"></script>
     <style>
       /* style is within the style.css sheet */
     </style>
@@ -28,7 +29,7 @@
       (García-Sánchez et al., 2024).</p> 
     <br>
     <p><b>COMMENT REPONDRE</b></p>
-    <p class="Question_SF36">Les questions, qui suivent, portent sur votre état de santé tel que vous le ressentez. Ces informations nous permettront de mieux savoir comment vous vous sentez dans la vie de tous les jours. **Veuillez répondre à toutes les questions** en cochant la case correspondant à la réponse choisie. Si vous ne savez pas très bien comment répondre, choisissez la réponse la plus adaptée à votre situation.</p>
+    <p class="Question_SF36">Les questions, qui suivent, portent sur votre état de santé tel que vous le ressentez. Ces informations nous permettront de mieux savoir comment vous vous sentez dans la vie de tous les jours. <b>Veuillez répondre à toutes les questions</b> en cochant la case correspondant à la réponse choisie. Si vous ne savez pas très bien comment répondre, choisissez la réponse la plus adaptée à votre situation.</p>
     <br>
 
     <form id="SF36">
@@ -425,6 +426,7 @@
       <input type="text" id="ID" name="nameID"><br>
       <button type="button" id="savePdfButton" onclick="exporterPDF({ ...collectSF36(), perRow: 6 })">Exporter en PDF</button>
       <button type="button" id="saveXLSbutton" onclick="exporterCSV(collectSF36())">Exporter en CSV</button>
+      <button type="button" id="copyButton" data-copier onclick="copierResultats(collectSF36(), this)" title="Copier les résultats (collage direct dans Excel / Sheets)"></button>
     </div>
 
 
@@ -460,7 +462,8 @@
 
       const exportButtons = () => [
         document.getElementById('savePdfButton'),
-        document.getElementById('saveXLSbutton')
+        document.getElementById('saveXLSbutton'),
+        document.getElementById('copyButton')
       ];
       const champsSujet = () => [
         document.getElementById('ID'),
@@ -541,6 +544,7 @@
         return {
           questionnaire: 'SF36v1',
           // Pas de score global : le SF-36 s'interprète dimension par dimension
+          scoreLabel: null, // pas de score global : ni ligne « Score total » dans le PDF, ni ligne « Score » à la copie
           subject: document.getElementById('ID').value || 'SansNom',
           subscores: sous,
           items: sf36Valeurs(),

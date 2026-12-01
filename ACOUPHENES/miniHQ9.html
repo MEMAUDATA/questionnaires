@@ -10,7 +10,8 @@
         <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
         <link rel="stylesheet" href="/style.css">
         <script src="../UTILS/exporterCSV.js"></script>
-        <script src="../UTILS/exporterPDF.js"></script>
+     <script src="../UTILS/exporterPDF.js"></script>
+    <script src="../UTILS/copier.js"></script>
         <style>
           /* style is within the style.css sheet */
         </style>
@@ -112,6 +113,7 @@
         <input type="text" id="ID" name="nameID"><br>
         <button type="button" id="savePdfButton" onclick="exporterPDF({ ...collectMHQ9(), perRow: 3 })">Exporter en PDF</button>
         <button type="button" id="saveXLSbutton" onclick="exporterCSV(collectMHQ9())">Exporter en CSV</button>
+        <button type="button" id="copyButton" data-copier onclick="copierResultats(collectMHQ9(), this)" title="Copier les résultats (collage direct dans Excel / Sheets)"></button>
       </div>
 
     </form>
@@ -125,7 +127,8 @@
 
       const exportButtons = () => [
         document.getElementById('savePdfButton'),
-        document.getElementById('saveXLSbutton')
+        document.getElementById('saveXLSbutton'),
+        document.getElementById('copyButton')
       ];
       const showExports = show =>
         exportButtons().forEach(b => b.style.display = show ? 'inline-block' : 'none');

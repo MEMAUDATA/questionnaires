@@ -10,7 +10,8 @@
      <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
      <link rel="stylesheet" href="/style.css">
      <script src="../UTILS/exporterCSV.js"></script>
-    <script src="../UTILS/exporterPDF.js"></script>
+ <script src="../UTILS/exporterPDF.js"></script>
+    <script src="../UTILS/copier.js"></script>
      <style>
        /* style is within the style.css sheet */
      </style>
@@ -44,10 +45,10 @@
             <td>
                 <p class="HADS_question">1. Je prends plaisir aux mêmes choses qu'autrefois :</p>
                 <div class="HADS_question_reponses">
-                <label><input type="radio" name="dep1" value="3">oui, tout autant</label>
-                <label><input type="radio" name="dep1" value="2">pas autant</label>
-                <label><input type="radio" name="dep1" value="1">un peu seulement</label>
-                <label><input type="radio" name="dep1" value="0">presque plus</label>
+                <label><input type="radio" name="dep1" value="0">oui, tout autant</label>
+                <label><input type="radio" name="dep1" value="1">pas autant</label>
+                <label><input type="radio" name="dep1" value="2">un peu seulement</label>
+                <label><input type="radio" name="dep1" value="3">presque plus</label>
               </div>
             </td>
           </tr>
@@ -64,10 +65,10 @@
             <td>
               <div class="HADS_question_reponses">
                 <p class="HADS_question">2. Je ris facilement et vois le bon côté des choses :</p>
-                <label><input type="radio" name="dep2" value="3">autant que par le passé</label>
-                <label><input type="radio" name="dep2" value="2">plus autant qu'avant</label>
-                <label><input type="radio" name="dep2" value="1">vraiment moins qu'avant</label>
-                <label><input type="radio" name="dep2" value="0">plus du tout</label>
+                <label><input type="radio" name="dep2" value="0">autant que par le passé</label>
+                <label><input type="radio" name="dep2" value="1">plus autant qu'avant</label>
+                <label><input type="radio" name="dep2" value="2">vraiment moins qu'avant</label>
+                <label><input type="radio" name="dep2" value="3">plus du tout</label>
               </div>
             </td>
           </tr>
@@ -84,10 +85,10 @@
             <td>
               <div class="HADS_question_reponses">
                 <p class="HADS_question"> 3. Je suis de bonne humeur :</p>
-                <label><input type="radio" name="dep3" value="0">jamais</label>
-                <label><input type="radio" name="dep3" value="1">rarement</label>
-                <label><input type="radio" name="dep3" value="2">assez souvent</label>
-                <label><input type="radio" name="dep3" value="3">la plupart du temps</label>
+                <label><input type="radio" name="dep3" value="3">jamais</label>
+                <label><input type="radio" name="dep3" value="2">rarement</label>
+                <label><input type="radio" name="dep3" value="1">assez souvent</label>
+                <label><input type="radio" name="dep3" value="0">la plupart du temps</label>
               </div>
             </td>
           </tr>
@@ -180,10 +181,11 @@
     </form>
     <div id="results" style="display:none">
         <p id="scoreDisplay"></p><br>
-        <label for="nameID" class="Subject_name">Nom du sujet (si besoin)</label>
+        <label for="ID" class="Subject_name">Nom du sujet (si besoin)</label>
         <input type="text" id="ID" name="nameID"><br>
         <button type="button" id="savePdfButton" onclick="exporterPDF({ ...collectHADS(), perRow: 2 })">Exporter en PDF</button>
         <button type="button" id="saveXLSbutton" onclick="exporterCSV(collectHADS())">Exporter en CSV</button>
+        <button type="button" id="copyButton" data-copier onclick="copierResultats(collectHADS(), this)" title="Copier les résultats (collage direct dans Excel / Sheets)"></button>
       </div>
     <script>
       // ---------- HADS ----------
@@ -204,7 +206,8 @@
 
       const exportButtons = () => [
         document.getElementById('savePdfButton'),
-        document.getElementById('saveXLSbutton')
+        document.getElementById('saveXLSbutton'),
+        document.getElementById('copyButton')
       ];
       const showExports = show =>
         exportButtons().forEach(b => b.style.display = show ? 'inline-block' : 'none');

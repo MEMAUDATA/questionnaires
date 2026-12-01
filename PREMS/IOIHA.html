@@ -10,7 +10,8 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <link rel="stylesheet" href="/style.css">
     <script src="../UTILS/exporterCSV.js"></script>
-    <script src="../UTILS/exporterPDF.js"></script>
+ <script src="../UTILS/exporterPDF.js"></script>
+    <script src="../UTILS/copier.js"></script>
     <style>
       /* style is within the style.css sheet */
     </style>
@@ -146,6 +147,7 @@
       <input type="text" id="ID" name="nameID"><br>
       <button type="button" id="savePdfButton" onclick="exporterIOIHAPDF()">Exporter en PDF</button>
       <button type="button" id="saveXLSbutton" onclick="exporterCSV(collectIOIHA())">Exporter en CSV</button>
+      <button type="button" id="copyButton" data-copier onclick="copierResultats(collectIOIHACopie(), this)" title="Copier les résultats (collage direct dans Excel / Sheets)"></button>
     </div>
     
     <script>
@@ -173,7 +175,8 @@
 
       const exportButtons = () => [
         document.getElementById('savePdfButton'),
-        document.getElementById('saveXLSbutton')
+        document.getElementById('saveXLSbutton'),
+        document.getElementById('copyButton')
       ];
       const showExports = show =>
         exportButtons().forEach(b => b.style.display = show ? 'inline-block' : 'none');
@@ -252,6 +255,21 @@
           items: v,
           itemLabels: ['use', 'ben', 'ral', 'sat', 'rpr', 'iot', 'qol', 'perte']
         };
+      }
+
+      // Données pour le bouton Copier : les réponses brutes (déjà dans items) ne sont pas
+      // répétées en sous-scores ; on ajoute la perte auditive et les dimensions sous la norme
+      function collectIOIHACopie() {
+        const extra = {};
+        if (globalReponses) {
+          const normes = ioihaNormes(globalReponses[7]);
+          extra['Perte auditive sans appareil(s)'] = IOIHA_PERTE_LIBELLES[globalReponses[7]];
+          const sous = IOIHA_DIMENSIONS
+            .filter((_, i) => globalReponses[i] < normes[i])
+            .map(([, libelle]) => libelle);
+          extra['Dimensions sous la norme'] = sous.length ? sous.join(', ') : 'aucune';
+        }
+        return { ...collectIOIHA(), subscores: {}, extra };
       }
 
       // Le PDF ajoute la comparaison aux normes, absente du CSV (redéductible)

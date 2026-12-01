@@ -10,7 +10,8 @@
         <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
         <link rel="stylesheet" href="/style.css">
         <script src="../UTILS/exporterCSV.js"></script>
-        <script src="../UTILS/exporterPDF.js"></script>
+     <script src="../UTILS/exporterPDF.js"></script>
+    <script src="../UTILS/copier.js"></script>
         <style>
           /* style is within the style.css sheet */
         </style>
@@ -26,7 +27,7 @@
     <p>Les questions, qui suivent, portent sur votre état de santé tel que vous le ressentez. Ces informations nous permettront de mieux savoir comment vous vous sentez dans la vie de tous les jours. <b>Veuillez répondre à toutes les questions</b> en cochant la case correspondant à la réponse choisie. Si vous ne savez pas très bien comment répondre, choisissez la réponse la plus adaptée à votre situation.</p>
     <br>
 
-    <form id="SF20">
+    <form id="SF20" onsubmit="return false">
       <table>
           <tr>
             <th colspan="5" class="Question_SF36">
@@ -40,7 +41,6 @@
             <td><label><input type="radio" name="q1" value="25"> Médiocre</label></td>
             <td><label><input type="radio" name="q1" value="0"> Mauvaise</label></td>
           </tr>
-        </tbody>
       </table>
 
       <table>
@@ -269,6 +269,7 @@
           <input type="text" id="ID" name="nameID"><br>
           <button type="button" id="savePdfButton" onclick="exporterPDF({ ...collectSF20(), perRow: 5 })">Exporter en PDF</button>
           <button type="button" id="saveXLSbutton" onclick="exporterCSV(collectSF20())">Exporter en CSV</button>
+          <button type="button" id="copyButton" data-copier onclick="copierResultats(collectSF20(), this)" title="Copier les résultats (collage direct dans Excel / Sheets)"></button>
       </div>
 
     </form>
@@ -289,14 +290,15 @@
         'BP': { libelle: 'Douleur',                            items: ['q3'] },
         'SF': { libelle: 'Vie et relation avec les autres',    items: ['q6a'] },
         'MH': { libelle: 'Bien-être émotionnel',               items: ['q6b', 'q6c', 'q6d', 'q6e', 'q6f'] },
-        'HT': { libelle: 'Évolution de la santé perçue',       items: ['q1', 'q7a', 'q7b', 'q7c', 'q7d'] }
+        'GH': { libelle: 'Santé perçue',                       items: ['q1', 'q7a', 'q7b', 'q7c', 'q7d'] }
       };
 
       let sf20Scores = {};
 
       const exportButtons = () => [
         document.getElementById('savePdfButton'),
-        document.getElementById('saveXLSbutton')
+        document.getElementById('saveXLSbutton'),
+        document.getElementById('copyButton')
       ];
       const champsSujet = () => [
         document.getElementById('ID'),
@@ -377,6 +379,7 @@
         return {
           questionnaire: 'SF20v1',
           // Pas de score global : le SF-20 s'interprète dimension par dimension
+          scoreLabel: null, // pas de score global : ni ligne « Score total » dans le PDF, ni ligne « Score » à la copie
           subject: document.getElementById('ID').value || 'SansNom',
           subscores: sous,
           items: sf20Valeurs(),

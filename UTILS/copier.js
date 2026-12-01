@@ -13,7 +13,9 @@
  *
  * `data` : { questionnaire, subject, score, items[], itemLabels[], sousScores? }
  *   - items : valeurs numériques, null/undefined = non applicable (« NA »)
- *   - sousScores (optionnel) : { 'Libellé': valeur, ... }
+ *   - score : absent (undefined) ou scoreLabel === null → pas de ligne « Score » (questionnaire sans score total)
+ *   - extra (optionnel) : { 'Libellé': texte, ... } lignes ajoutées après les sous-scores (texte non modifié)
+ *   - subscores (optionnel, alias sousScores) : { 'Libellé': valeur, ... }
  *
  * `opts` :
  *   - layout  : 'vertical' (défaut, une ligne par item) | 'horizontal' (une seule ligne)
@@ -33,18 +35,20 @@ function copierFormater(data, opts) {
   const nombre = v => String(v).replace('.', decimal);
   const val = v => (v === null || v === undefined ? 'NA' : nombre(v));
   const fmt = typeof ssqFmt === 'function' ? ssqFmt : String;
-  const score = data.score === null || data.score === undefined ? '' : nombre(fmt(data.score));
+  const score = data.score === null || data.score === undefined ? 'NA' : nombre(fmt(data.score));
 
   const items = data.items || [];
   const labels = items.map((_, i) => (data.itemLabels && data.itemLabels[i]) || `Question ${i + 1}`);
-  const sous = Object.entries(data.sousScores || {}).map(([k, v]) => [k, val(v)]);
+  const sous = Object.entries(data.subscores || data.sousScores || {}).map(([k, v]) => [k, val(v)]);
+  const extra = Object.entries(data.extra || {}).map(([k, v]) => [k, v === null || v === undefined ? 'NA' : String(v)]);
 
   const lignes = [
     ['Questionnaire', data.questionnaire || ''],
     ['Sujet', data.subject || ''],
     ['Date', new Date().toLocaleDateString('fr-FR')],
-    ['Score', score],
+    ...(data.scoreLabel === null || data.score === undefined ? [] : [['Score', score]]),
     ...sous,
+    ...extra,
     ...items.map((v, i) => [labels[i], val(v)])
   ];
 

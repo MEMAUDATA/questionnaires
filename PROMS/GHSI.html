@@ -10,7 +10,8 @@
         <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
         <link rel="stylesheet" href="/style.css">
         <script src="../UTILS/exporterCSV.js"></script>
-        <script src="../UTILS/exporterPDF.js"></script>
+     <script src="../UTILS/exporterPDF.js"></script>
+    <script src="../UTILS/copier.js"></script>
         <style>
           /* style is within the style.css sheet */
         </style>
@@ -211,7 +212,7 @@
            <tr>
             <td class="Answer_GHSI">
               <label>Tous les jours <br><input type="radio" name="q16" value="1"></label>
-              <label>Une ou deux dois par semaine <br><input type="radio" name="q16" value="2"></label>
+              <label>Une ou deux fois par semaine <br><input type="radio" name="q16" value="2"></label>
               <label>Une ou deux fois par mois <br><input type="radio" name="q16" value="3"></label>
               <label>Moins de 6 fois par an <br><input type="radio" name="q16" value="4"></label>
               <label>Jamais <br><input type="radio" name="q16" value="5"></label>
@@ -254,8 +255,9 @@
       <p id="scoreDisplay"></p><br>
       <label id="labelId" for="ID" class="Subject_name">Nom du sujet (si besoin)</label>
       <input type="text" id="ID" name="nameID"><br>
-      <button id="savePdfButton" onclick="exporterPDF({ ...collectGHSI(), perRow: 6 })">Exporter en PDF</button>
-      <button id="saveXLSbutton" onclick="exporterCSV(collectGHSI())">Exporter en CSV</button>
+      <button type="button" id="savePdfButton" onclick="exporterPDF({ ...collectGHSI(), perRow: 6 })">Exporter en PDF</button>
+      <button type="button" id="saveXLSbutton" onclick="exporterCSV(collectGHSI())">Exporter en CSV</button>
+      <button type="button" id="copyButton" data-copier onclick="copierResultats(collectGHSI(), this)" title="Copier les résultats (collage direct dans Excel / Sheets)"></button>
     </div>
 
 
@@ -279,7 +281,8 @@
 
       const exportButtons = () => [
         document.getElementById('savePdfButton'),
-        document.getElementById('saveXLSbutton')
+        document.getElementById('saveXLSbutton'),
+        document.getElementById('copyButton')
       ];
       const champsSujet = () => [
         document.getElementById('ID'),

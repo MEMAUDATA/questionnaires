@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="/style.css">
   <script src="../UTILS/exporterCSV.js"></script>
   <script src="../UTILS/exporterPDF.js"></script>
+  <script src="../UTILS/copier.js"></script>
   <style>
     /* style is within the style.css sheet */
   </style>
@@ -27,7 +28,7 @@
   <br>
   
 
-  <form id="SF12">
+  <form id="SF12" onsubmit="return false">
 
     <table>
       
@@ -139,6 +140,7 @@
     </table>
 
     <table>
+        <tr>
           <th colspan="7" class="Question_SF36">
             6. Au cours de ces 4 dernières semaines, y a-t-il eu des moments où : Vous vous êtes senti(e) dynamique ?
           </th>
@@ -249,7 +251,7 @@
           </th>
         </tr>
         <tr>
-          <td><label><input type="radio" name="q12" value="5">Bien meilleur que l'an dernier</label></td>
+          <td><label><input type="radio" name="q12" value="5"> Bien meilleur que l'an dernier</label></td>
           <td><label><input type="radio" name="q12" value="4"> Plutôt meilleur que l'an dernier</label></td>
           <td><label><input type="radio" name="q12" value="3"> À peu près pareil</label></td>
           <td><label><input type="radio" name="q12" value="2"> Plutôt moins bon</label></td>
@@ -269,6 +271,7 @@
         <input type="text" id="ID" name="nameID"><br>
         <button type="button" id="savePdfButton" onclick="exporterPDF({ ...collectSF12(), perRow: 5 })">Exporter en PDF</button>
         <button type="button" id="saveXLSbutton" onclick="exporterCSV(collectSF12())">Exporter en CSV</button>
+        <button type="button" id="copyButton" data-copier onclick="copierResultats(collectSF12(), this)" title="Copier les résultats (collage direct dans Excel / Sheets)"></button>
       </div>
   </form>
 
@@ -321,7 +324,8 @@
 
       const exportButtons = () => [
         document.getElementById('savePdfButton'),
-        document.getElementById('saveXLSbutton')
+        document.getElementById('saveXLSbutton'),
+        document.getElementById('copyButton')
       ];
       const champsSujet = () => [
         document.getElementById('ID'),
@@ -431,6 +435,7 @@
         return {
           questionnaire: 'SF12v1',
           // Pas de score global : le SF-12 fournit deux composantes, PCS et MCS
+          scoreLabel: null, // pas de score global : ni ligne « Score total » dans le PDF, ni ligne « Score » à la copie
           subject: document.getElementById('ID').value || 'SansNom',
           subscores: sous,
           items: sf12Valeurs(),

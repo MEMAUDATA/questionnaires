@@ -11,7 +11,8 @@
     <link rel="stylesheet" href="/style.css">
     <script src="../UTILS/scoreSSQ.js"></script>
     <script src="../UTILS/exporterCSV.js"></script>
-    <script src="../UTILS/exporterPDF.js"></script>
+ <script src="../UTILS/exporterPDF.js"></script>
+    <script src="../UTILS/copier.js"></script>
     <style>
       /* style is within the style.css sheet */
     </style>
@@ -503,6 +504,7 @@
       <input type="text" id="ID" name="nameID"><br>
       <button type="button" id="savePdfButton" onclick="exporterPDF({ ...collectSSQ12(), perRow: 4 })">Exporter en PDF</button>
       <button type="button" id="saveXLSbutton" onclick="exporterCSV(collectSSQ12())">Exporter en CSV</button>
+      <button type="button" id="copyButton" data-copier onclick="copierResultats(collectSSQ12(), this)" title="Copier les résultats (collage direct dans Excel / Sheets)"></button>
     </div>
 
     <script>
@@ -514,7 +516,8 @@
 
       const exportButtons = () => [
         document.getElementById('savePdfButton'),
-        document.getElementById('saveXLSbutton')
+        document.getElementById('saveXLSbutton'),
+        document.getElementById('copyButton')
       ];
       const showExports = show =>
         exportButtons().forEach(b => b.style.display = show ? 'inline-block' : 'none');

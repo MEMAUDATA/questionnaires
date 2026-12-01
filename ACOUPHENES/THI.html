@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="/style.css">
   <script src="../UTILS/exporterCSV.js"></script>
   <script src="../UTILS/exporterPDF.js"></script>
+  <script src="../UTILS/copier.js"></script>
   <style>
     /* style is within the style.css sheet */
   </style>
@@ -322,6 +323,7 @@
     <input type="text" id="ID" name="nameID"><br>
     <button type="button" id="savePdfButton" onclick="exporterPDF({ ...collectTHI(), perRow: 5 })">Exporter en PDF</button>
     <button type="button" id="saveXLSbutton" onclick="exporterCSV(collectTHI())">Exporter en CSV</button>
+    <button type="button" id="copyButton" data-copier onclick="copierResultats(collectTHI(), this)"></button>
   </div>
 
 
@@ -348,7 +350,8 @@
 
       const exportButtons = () => [
         document.getElementById('savePdfButton'),
-        document.getElementById('saveXLSbutton')
+        document.getElementById('saveXLSbutton'),
+        document.getElementById('copyButton')
       ];
       const showExports = show =>
         exportButtons().forEach(b => b.style.display = show ? 'inline-block' : 'none');
@@ -453,6 +456,3 @@
     </script>
 </body>
 </html>
-
-
-

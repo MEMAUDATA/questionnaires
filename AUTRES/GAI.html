@@ -10,7 +10,8 @@
      <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
      <link rel="stylesheet" href="/style.css">
      <script src="../UTILS/exporterCSV.js"></script>
-    <script src="../UTILS/exporterPDF.js"></script>
+ <script src="../UTILS/exporterPDF.js"></script>
+    <script src="../UTILS/copier.js"></script>
 
      <style>
        /* style is within the style.css sheet */
@@ -142,10 +143,11 @@
       </form>
       <div id="results" style="display:none">
         <p id="scoreDisplay"></p><br>
-        <label for="nameID" class="Subject_name">Nom du sujet (si besoin)</label>
+        <label for="ID" class="Subject_name">Nom du sujet (si besoin)</label>
         <input type="text" id="ID" name="nameID"><br>
         <button type="button" id="savePdfButton" onclick="exporterPDF(collectGAI())">Exporter en PDF</button>
         <button type="button" id="saveXLSbutton" onclick="exporterCSV(collectGAI())">Exporter en CSV</button>
+        <button type="button" id="copyButton" data-copier onclick="copierResultats(collectGAI(), this)" title="Copier les résultats (collage direct dans Excel / Sheets)"></button>
       </div>
 
       <script>
@@ -157,7 +159,8 @@
 
       const exportButtons = () => [
         document.getElementById('savePdfButton'),
-        document.getElementById('saveXLSbutton')
+        document.getElementById('saveXLSbutton'),
+        document.getElementById('copyButton')
       ];
       const showExports = show =>
         exportButtons().forEach(b => b.style.display = show ? 'inline-block' : 'none');
@@ -185,22 +188,27 @@
         displayscores(globalT);
       }
 
-      function displayscores(score) {
-        // ATTENTION : le GAI compte 20 items cotés 0/1, le score va donc de 0 à 20.
-        // Les tranches ci-dessous ne correspondent à aucune grille publiée et
-        // deux d'entre elles sont inatteignables. À remplacer par le seuil de
-        // dépistage de la source retenue avant mise en production.
-        let display = 'Votre score est ' + score + '/' + GAI_NB_ITEMS + '. Ceci indique une ';
+      // Seuils de dépistage publiés (Pachana et al., 2007, International Psychogeriatrics 19:103-114) :
+      // score >= 11 sur 20 (coupure 10/11) : TAG probable ; score >= 9 (coupure 8/9) : trouble anxieux, quel qu'il soit.
+      // Ce sont des seuils de dépistage, pas des tranches de sévérité.
+      const GAI_SEUIL_TAG = 11;
+      const GAI_SEUIL_ANXIETE = 9;
 
-        if (score <= 10) {
-          display += 'anxiété minimale.';
-        } else if (score >= 11 && score <= 20) {
-          display += 'anxiété légère.';
-        } else if (score >= 21 && score <= 30) {
-          display += 'anxiété modérée.';
-        } else if (score > 30) {
-          display += 'anxiété sévère.';
+      function gaiInterpretation(score) {
+        if (score >= GAI_SEUIL_TAG) {
+          return 'Ce score est au-dessus du seuil de dépistage du trouble anxieux généralisé (≥ ' + GAI_SEUIL_TAG + ').';
         }
+        if (score >= GAI_SEUIL_ANXIETE) {
+          return 'Ce score est au-dessus du seuil de dépistage d\u2019un trouble anxieux (≥ ' + GAI_SEUIL_ANXIETE +
+            ') mais sous celui du trouble anxieux généralisé (≥ ' + GAI_SEUIL_TAG + ').';
+        }
+        return 'Ce score est sous les seuils de dépistage (< ' + GAI_SEUIL_ANXIETE + ').';
+      }
+
+      function displayscores(score) {
+        let display = '<p>Votre score est ' + score + '/' + GAI_NB_ITEMS + '.</p>';
+        display += '<p>' + gaiInterpretation(score) + '</p>';
+        display += '<p>Outil de dépistage : il ne pose pas de diagnostic. Seuils issus de Pachana et al., 2007.</p>';
 
         document.getElementById('scoreDisplay').innerHTML = display;
         document.getElementById('results').style.display = 'block';
