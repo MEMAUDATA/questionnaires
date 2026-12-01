@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <!-- Author's details-->
+    <meta name="author" content="Nicolas Vannson">
+    <meta name="contact" content="hello@memau.eu">
+    <meta name="license" content="EUPL-1.2">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link rel="stylesheet" href="/style.css">
+    <script src="../UTILS/exporterCSV.js"></script>
+    <script src="../UTILS/exporterPDF.js"></script>
+    <script src="../UTILS/copier.js"></script>
+    <style>
+      /* style is within the style.css sheet */
+    </style>
+    <title>GHABP</title>
+  </head>
+  <body>
+    <h1>Glasgow Hearing Aid Benefit Profile (GHABP)</h1>
+    <p>Gatehouse, 1999</p>
+    <p><b>Consignes</b></p>
+    <p>Pour remplir ce questionnaire, veuillez répondre à chaque question seulement si elle s'applique (en cochant Oui), sinon cochez la case "Non" et passez à la suivante.</p>
+    <br>
+
+    <form id="GHABP">
+      <!-- Les 4 situations prédéfinies sont générées par le script (ghabpTableau) -->
+      <div id="situations"></div>
+
+      <p style="text-align: center;"><b>Nous nous sommes intéressés à des situations qui, d’après notre expérience, peuvent créer des difficultés auditives. À présent, nous aimerions que vous citiez jusqu’à quatre situations dans lesquelles il est important que vous entendiez le mieux possible.</b></p>
+
+      <div class="container_sup">
+        <div class="question_sup">
+          <label for="numPrompts">Nombre de situation(s) personnelle(s) à ajouter (0 à 4) :</label><br>
+          <input type="number" id="numPrompts" name="numPrompts" min="0" max="4" value="1">
+        </div>
+        <div id="promptContainer"></div>
+      </div>
+
+      <div class="buttons-container">
+        <button type="button" onclick="calculerScores()">Calculer les scores</button>
+        <button type="reset">Réinitialiser</button>
+      </div>
+      <br>
+    </form>
+
+    <div id="results" style="display:none">
+      <p id="scoreDisplay"></p><br>
+      <label for="ID" class="Subject_name">Nom du sujet (si besoin)</label>
+      <input type="text" id="ID" name="nameID"><br>
+      <button type="button" id="savePdfButton" onclick="exporterGHABPPDF()">Exporter en PDF</button>
+      <button type="button" id="saveXLSbutton" onclick="exporterCSV(collectGHABP())">Exporter en CSV</button>
+      <button type="button" id="copyButton" data-copier onclick="copierResultats(collectGHABP(), this)" title="Copier les résultats (collage direct dans Excel / Sheets)"></button>
+    </div>
+
+    <script>
+      // ---------- GHABP ----------
+      // 4 situations prédéfinies (Oui / Non) + jusqu'à 4 situations personnelles.
+      // Pour chaque situation qui se produit : 6 questions cotées 1 à 5 ; « Sans objet » = 0.
+      // Score de chaque question = moyenne des réponses 1 à 5 sur toutes les situations
+      // (« Sans objet » exclu), puis (moyenne - 1) x 25, soit un score de 0 à 100.
+      // Pas de score total : chaque question s'interprète séparément.
+      const GHABP_MAX_PERSO = 4;
+
+      const GHABP_SITUATIONS = [
+        { id: 'q1', court: 'TV', texte: 'Écouter la télévision avec votre famille ou des amis lorsque le volume est réglé pour convenir aux autres' },
+        { id: 'q2', court: 'Conversation au calme', texte: 'Suivre une conversation avec une autre personne sans bruit de fond' },
+        { id: 'q3', court: 'Conversation en milieu animé', texte: 'Suivre une conversation dans une rue ou une boutique animée' },
+        { id: 'q4', court: 'Conversation en groupe', texte: 'Suivre une conversation avec plusieurs personnes dans un groupe' }
+      ];
+
+      // reponses[i] = libellé de la valeur i + 1 (la valeur 0 « Sans objet » est ajoutée à part)
+      const GHABP_REPONSES_DIFFICULTE = ['Aucune', 'Faible', 'Moyenne', 'Grande', 'Insurmontable'];
+      const GHABP_DIMENSIONS = [
+        { cle: 'difficulty', libelle: 'Incapacité auditive initiale', court: 'Incapacité initiale',
+          question: 'Quel degré de difficulté éprouvez-vous dans cette situation?',
+          reponses: GHABP_REPONSES_DIFFICULTE },
+        { cle: 'concern', libelle: 'Handicap', court: 'Handicap',
+          question: 'Les difficultés liées à cette situation vous causent-elles de l’inquiétude, de la colère ou de la contrariété?',
+          reponses: ['Nullement', 'Très peu', 'Peu', 'Beaucoup', 'Énormément'] },
+        { cle: 'wear_time', libelle: 'Utilisation de l’appareillage auditif', court: 'Utilisation',
+          question: 'Dans cette situation, combien de temps portez-vous votre prothèse auditive?',
+          reponses: ['Jamais/pas du tout', 'Environ ¼ du temps', 'Environ la ½ du temps', 'Environ les ¾ du temps', 'Tout le temps'] },
+        { cle: 'aid_help', libelle: 'Bénéfice de l’appareillage auditif', court: 'Bénéfice',
+          question: 'Dans cette situation, votre prothèse auditive vous aide-t-elle?',
+          reponses: ['Prothèse inutile', 'Prothèse peu utile', 'Prothèse assez utile', 'Prothèse très utile', 'Audition parfaite avec prothèse'] },
+        { cle: 'difficulty_with_aid', libelle: 'Incapacité auditive résiduelle', court: 'Incapacité résiduelle',
+          question: 'Dans cette situation, quel degré de difficulté éprouvez-vous lorsque vous portez votre appareil auditif ?',
+          reponses: GHABP_REPONSES_DIFFICULTE },
+        { cle: 'satisfaction', libelle: 'Satisfaction', court: 'Satisfaction',
+          question: 'Dans cette situation, êtes-vous satisfait(e) de votre prothèse auditive?',
+          reponses: ['Pas satisfait(e) du tout', 'Assez satisfait(e)', 'Satisfait(e)', 'Très satisfait(e)', 'Parfaitement satisfait(e) de la prothèse'] }
+      ];
+
+      let ghabpScores = null;   // tableau de 6 scores (nombre ou null), ou null si pas calculé
+
+      const exportButtons = () => [
+        document.getElementById('savePdfButton'),
+        document.getElementById('saveXLSbutton'),
+        document.getElementById('copyButton')
+      ];
+      const showExports = show =>
+        exportButtons().forEach(b => b.style.display = show ? 'inline-block' : 'none');
+
+      // ---------- Construction du formulaire (une seule définition des libellés) ----------
+      function ghabpTableau(id, entete, styleEntete) {
+        const questions = GHABP_DIMENSIONS
+          .map(d => `<td class="Small_question_GHABP">${d.question}</td>`).join('');
+        const reponses = GHABP_DIMENSIONS.map(d => {
+          const radios = [['0', 'Sans objet'], ...d.reponses.map((t, i) => [String(i + 1), t])]
+            .map(([v, t]) => `<label><input type="radio" name="${d.cle}_${id}" value="${v}">${t}</label><br>`)
+            .join('\n');
+          return `<td><div class="GHABP_answer">${radios}</div></td>`;
+        }).join('');
+        return `<table><tbody>
+          <tr><td class="Question_GHABP" colspan="6"${styleEntete ? ` style="${styleEntete}"` : ''}>${entete}</td></tr>
+          <tr>${questions}</tr>
+          <tr>${reponses}</tr>
+        </tbody></table>`;
+      }
+
+      function ghabpEnteteSituation(s) {
+        return `Cette situation se produit-elle dans votre vie?<br>
+          <b>${s.texte}</b><br>
+          <label><input type="checkbox" name="${s.id}_applies" value="0">Non</label>
+          <label><input type="checkbox" name="${s.id}_applies" value="1">Oui</label>`;
+      }
+
+      function ghabpBlocPerso(i) {
+        const div = document.createElement('div');
+        div.className = 'prompt-section';
+        div.innerHTML = ghabpTableau(
+          `extra_${i}`,
+          `<label for="situation_extra_${i}">Situation ${i} :</label>
+           <input type="text" id="situation_extra_${i}" name="situation_extra_${i}">`,
+          'text-align: center;');
+        return div;
+      }
+
+      // Ajoute ou retire des situations personnelles à la fin, sans effacer les réponses déjà saisies
+      function ghabpDefinirPerso(n) {
+        const conteneur = document.getElementById('promptContainer');
+        while (conteneur.children.length > n) conteneur.lastElementChild.remove();
+        for (let i = conteneur.children.length + 1; i <= n; i++) conteneur.appendChild(ghabpBlocPerso(i));
+      }
+
+      // Oui : questions actives. Non : toutes sur « Sans objet » (0) et désactivées.
+      // Ni l'un ni l'autre : désactivées et vides.
+      function ghabpAppliquer(id) {
+        const oui = document.querySelector(`input[name="${id}_applies"][value="1"]`).checked;
+        const non = document.querySelector(`input[name="${id}_applies"][value="0"]`).checked;
+        GHABP_DIMENSIONS.forEach(d => {
+          document.querySelectorAll(`input[name="${d.cle}_${id}"]`).forEach(r => {
+            if (non) {
+              r.checked = r.value === '0';
+              r.disabled = true;
+            } else if (oui) {
+              if (r.disabled) r.checked = false;   // vient de Non / de l'état initial : on repart d'une saisie vide
+              r.disabled = false;
+            } else {
+              r.checked = false;
+              r.disabled = true;
+            }
+          });
+        });
+      }
+
+      function ghabpInvalider() {
+        ghabpScores = null;
+        document.getElementById('results').style.display = 'none';
+      }
+
+      // ---------- Lecture des réponses ----------
+      function ghabpChamp(cle, id) {
+        const c = document.querySelector(`input[name="${cle}_${id}"]:checked`);
+        return c ? parseInt(c.value, 10) : null;
+      }
+
+      // Une entrée par situation : 4 prédéfinies puis les situations personnelles ajoutées
+      function ghabpLire() {
+        const lignes = GHABP_SITUATIONS.map(s => {
+          const oui = document.querySelector(`input[name="${s.id}_applies"][value="1"]`).checked;
+          const non = document.querySelector(`input[name="${s.id}_applies"][value="0"]`).checked;
+          return {
+            court: s.court, texte: '', perso: false,
+            applique: oui ? true : (non ? false : null),
+            valeurs: GHABP_DIMENSIONS.map(d => ghabpChamp(d.cle, s.id))
+          };
+        });
+        const nb = document.getElementById('promptContainer').children.length;
+        for (let i = 1; i <= nb; i++) {
+          const champ = document.getElementById(`situation_extra_${i}`);
+          lignes.push({
+            court: `Situation perso ${i}`, texte: champ ? champ.value.trim() : '', perso: true,
+            applique: true,
+            valeurs: GHABP_DIMENSIONS.map(d => ghabpChamp(d.cle, `extra_${i}`))
+          });
+        }
+        return lignes;
+      }
+
+      // ---------- Calcul ----------
+      function ghabpErreur(message) {
+        ghabpScores = null;
+        document.getElementById('scoreDisplay').innerHTML =
+          `<p class='Error_message_not_all_answered'>${message}</p>`;
+        document.getElementById('results').style.display = 'block';
+        showExports(false);
+      }
+
+      function calculerScores() {
+        const lignes = ghabpLire();
+
+        if (lignes.some(l => l.applique === null)) {
+          ghabpErreur('Veuillez indiquer, pour chacune des quatre situations, si elle se produit dans votre vie (Oui / Non).');
+          return;
+        }
+        if (lignes.some(l => l.applique && l.valeurs.some(v => v === null))) {
+          ghabpErreur('Veuillez répondre à toutes les questions des situations qui se produisent (ou cocher « Sans objet »).');
+          return;
+        }
+
+        ghabpScores = GHABP_DIMENSIONS.map((_, k) => {
+          const valides = lignes.map(l => l.valeurs[k]).filter(v => v !== null && v >= 1);
+          if (!valides.length) return null;
+          const moyenne = valides.reduce((a, b) => a + b, 0) / valides.length;
+          return Math.round((moyenne - 1) * 25 * 100) / 100;
+        });
+
+        if (ghabpScores.every(s => s === null)) {
+          ghabpErreur('Aucune situation applicable : les scores ne peuvent pas être calculés.');
+          return;
+        }
+        displayscores();
+      }
+
+      const ghabpFmt = v => (v === null ? 'NA' : String(v).replace('.', ','));
+
+      function displayscores() {
+        let display = '<p>Résultats</p><br><ul class="myList">';
+        GHABP_DIMENSIONS.forEach((d, k) => {
+          display += `<li>${d.libelle} : ${ghabpFmt(ghabpScores[k])}</li>`;
+        });
+        display += '</ul>';
+        display += '<p>Scores de 0 à 100. Incapacité initiale, handicap et incapacité résiduelle : ' +
+          'plus le score est élevé, plus la gêne est importante. Utilisation, bénéfice et satisfaction : ' +
+          'plus le score est élevé, plus ils sont importants.</p>';
+        document.getElementById('scoreDisplay').innerHTML = display;
+        document.getElementById('results').style.display = 'block';
+        showExports(true);
+      }
+
+      // ---------- Exports ----------
+      // Données brutes : 8 situations x 6 questions (colonnes fixes pour pouvoir combiner les CSV).
+      // 0 = « Sans objet » / situation ne se produisant pas ; NA = situation personnelle non utilisée.
+      function collectGHABP() {
+        const lignes = ghabpLire();
+        const items = [];
+        const itemLabels = [];
+        for (let j = 0; j < 4 + GHABP_MAX_PERSO; j++) {
+          const l = lignes[j];
+          const nom = j < 4 ? GHABP_SITUATIONS[j].court : `Situation perso ${j - 3}`;
+          GHABP_DIMENSIONS.forEach((d, k) => {
+            itemLabels.push(`${nom} - ${d.court}`);
+            items.push(l && l.valeurs[k] !== null ? String(l.valeurs[k]) : 'NA');
+          });
+        }
+
+        const sous = {};
+        GHABP_DIMENSIONS.forEach((d, k) => {
+          sous[`Score ${d.court}`] = ghabpScores ? ghabpScores[k] : null;
+        });
+
+        const extra = {};
+        GHABP_SITUATIONS.forEach((s, j) => {
+          const l = lignes[j];
+          extra[`${s.court} - se produit`] = l.applique === null ? 'NA' : (l.applique ? 'Oui' : 'Non');
+        });
+        for (let i = 1; i <= GHABP_MAX_PERSO; i++) {
+          const l = lignes[3 + i];
+          extra[`Situation perso ${i} - texte`] = l ? l.texte : 'NA';
+        }
+
+        return {
+          questionnaire: 'GHABP',
+          subject: document.getElementById('ID').value || 'SansNom',
+          scoreLabel: null,          // pas de score total : chaque question s'interprète séparément
+          subscores: sous,
+          items,
+          itemLabels,
+          extra
+        };
+      }
+
+      // Le PDF résume les réponses situation par situation (plus lisible que 48 cases)
+      function exporterGHABPPDF() {
+        const lignes = ghabpLire();
+        const extra = {};
+        lignes.forEach(l => {
+          const nom = l.perso && l.texte ? `${l.court} : ${l.texte}` : l.court;
+          extra[nom] = l.applique === false
+            ? 'Ne se produit pas'
+            : GHABP_DIMENSIONS.map((d, k) => `${d.court} ${l.valeurs[k] === 0 ? 'SO' : l.valeurs[k]}`).join(' · ');
+        });
+        extra['Légende'] = 'SO = sans objet ; réponses cotées de 1 à 5';
+        exporterPDF({ ...collectGHABP(), items: [], itemLabels: null, extra });
+      }
+
+      // ---------- Évènements ----------
+      const ghabpForm = document.getElementById('GHABP');
+
+      ghabpForm.addEventListener('change', e => {
+        const t = e.target;
+        if (t.matches('input[type="checkbox"][name$="_applies"]')) {
+          if (t.checked) {
+            // Oui et Non s'excluent mutuellement
+            document.querySelectorAll(`input[name="${t.name}"]`).forEach(c => { if (c !== t) c.checked = false; });
+          }
+          ghabpAppliquer(t.name.replace('_applies', ''));
+        } else if (t.id === 'numPrompts') {
+          const n = parseInt(t.value, 10);
+          const courant = document.getElementById('promptContainer').children.length;
+          const valide = Number.isNaN(n) ? courant : Math.min(GHABP_MAX_PERSO, Math.max(0, n));
+          t.value = valide;
+          ghabpDefinirPerso(valide);
+        }
+        ghabpInvalider();
+      });
+
+      // La réinitialisation native vide les champs ; on rétablit ensuite les situations et les états
+      ghabpForm.addEventListener('reset', () => setTimeout(() => {
+        ghabpDefinirPerso(parseInt(document.getElementById('numPrompts').value, 10) || 0);
+        GHABP_SITUATIONS.forEach(s => ghabpAppliquer(s.id));
+        document.getElementById('ID').value = '';
+        ghabpInvalider();
+      }, 0));
+
+      // ---------- Initialisation ----------
+      document.getElementById('situations').innerHTML = GHABP_SITUATIONS
+        .map(s => ghabpTableau(s.id, ghabpEnteteSituation(s)))
+        .join('\n');
+      ghabpDefinirPerso(parseInt(document.getElementById('numPrompts').value, 10) || 0);
+      GHABP_SITUATIONS.forEach(s => ghabpAppliquer(s.id));
+    </script>
+  </body>
+</html>
