@@ -132,7 +132,25 @@ input[type="radio"] {
       margin: 8px auto;  
     }
   }
-  
+
+/* ===== Responsive (tablettes / téléphones) ===== */
+@media (pointer: coarse) {
+    input[type="radio"],
+    input[type="checkbox"] { width: 22px; height: 22px; }
+}
+@media (max-width: 1200px) {
+    .GHABP_answer { width: auto; min-width: 0; }
+}
+@media (max-width: 834px) {
+    .Question_SSQ { width: auto; max-width: 400px; }
+    .IIPBAA_answer { margin-left: 0; flex-wrap: wrap; gap: 6px 10px; }
+    #HADS input[type="radio"],
+    #SADL input[type="radio"] { margin-left: 12px; }
+}
+@media (max-width: 600px) {
+    table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    th, td { padding: 4px; }
+}  
 
 /* results section */
 #results { 
@@ -619,3 +637,5 @@ ol.my_QSCPGS {
 }
 .Fc h1, .Fc h2, .Fc h3, .Fc h4, .Fc p { text-align: left; }
 .Fc .toolbar .tab.active:hover { background:var(--ink); color:#fff; border-color:var(--ink); }
+
+
