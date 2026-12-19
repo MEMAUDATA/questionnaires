@@ -140,9 +140,14 @@
         function combineCSVFiles() {
           const files = fileInput.files;
           const results = [];
+          const resultDiv = document.getElementById("fileCount");
+
+          if (typeof Papa === 'undefined') {
+            resultDiv.innerHTML = "<p class='Error_message_not_all_answered'>Erreur : la bibliothèque PapaParse n'a pas pu être chargée (connexion, bloqueur de contenu ou CSP). Recharge la page.</p>";
+            return;
+          }
 
           if (files.length < 2) {
-            const resultDiv = document.getElementById("fileCount");
             resultDiv.innerHTML = "<p class='Error_message_not_all_answered'>Ajoutez au moins deux fichiers .csv!</p>";
             return;
           }
@@ -155,28 +160,24 @@
             const reader = new FileReader();
 
             reader.onload = function(event) {
-              const contents = event.target.result;
-              Papa.parse(contents, {
-                header: true,
-                skipEmptyLines: true,
-                complete: function(result) {
-                  results[fileIndex] = result.data;
-                  filesProcessed++;
-                  if (filesProcessed === files.length) {
-                    combineResults(results);
-                  }
-                },
-                error: function(error) {
-                  console.error("Error parsing file:", error);
-                  const resultDiv = document.getElementById("fileCount");
-                  resultDiv.innerHTML = `<p class='Error_message_not_all_answered'>Erreur lors du traitement du fichier : ${file.name}</p>`;
+              try {
+                const parsed = Papa.parse(event.target.result, {
+                  header: true,
+                  skipEmptyLines: true
+                });
+                results[fileIndex] = parsed.data;
+                filesProcessed++;
+                if (filesProcessed === files.length) {
+                  combineResults(results);
                 }
-              });
+              } catch (error) {
+                console.error("Error parsing file:", error);
+                resultDiv.innerHTML = `<p class='Error_message_not_all_answered'>Erreur lors du traitement du fichier : ${file.name}</p>`;
+              }
             };
 
             reader.onerror = function(event) {
               console.error("File could not be read:", event.target.error);
-              const resultDiv = document.getElementById("fileCount");
               resultDiv.innerHTML = `<p class='Error_message_not_all_answered'>Erreur lors de la lecture du fichier : ${file.name}</p>`;
             };
 
@@ -206,6 +207,9 @@
           const csv = Papa.unparse({ fields: allFields, data: combinedData });
           combinedDataBlob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
           downloadButton.style.display = 'inline-block';
+
+          const resultDiv = document.getElementById("fileCount");
+          resultDiv.innerHTML = `<p>${accumulatedFiles.length} fichiers combinés : ${combinedData.length} lignes, ${allFields.length} colonnes. Clique sur « Télécharger le fichier combiné ».</p>`;
         }
 
         function downloadCombinedFile() {
